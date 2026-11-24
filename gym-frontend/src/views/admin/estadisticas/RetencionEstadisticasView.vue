@@ -219,32 +219,71 @@
           <span class="badge-primary">{{ dataMensual.length }} meses</span>
         </div>
 
-        <div class="table-container overflow-x-auto custom-scrollbar">
+        <!-- Vista Tabla para Escritorio / Tablets -->
+        <div class="hidden md:block table-container overflow-x-auto custom-scrollbar">
           <table class="table text-xs">
             <thead>
               <tr>
                 <th>Período</th>
                 <th class="text-center">Inicio</th>
-                <th class="text-center">Nuevos</th>
-                <th class="text-center">Bajas</th>
-                <th class="text-center">Fin</th>
+                <th class="text-center">Altas (+)</th>
+                <th class="text-center">Perdidos (-)</th>
+                <th class="text-center">Balance Neto</th>
+                <th class="text-center">Alumnos Actuales</th>
                 <th class="text-center">Retención</th>
                 <th class="text-center">Deserción</th>
-                <th class="text-center hidden sm:table-cell">Tendencia</th>
+                <th class="text-center hidden lg:table-cell">Tendencia</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(mes, idx) in dataMensual" :key="'table-' + mes.label" class="hover:bg-dark-900/20">
                 <td class="font-black text-white uppercase">{{ mes.labelLargo }}</td>
-                <td class="text-center">{{ mes.activosInicio }}</td>
+                <td class="text-center text-dark-300 font-semibold">{{ mes.activosInicio }}</td>
                 <td class="text-center">
-                  <span class="text-blue-400 font-bold">+{{ mes.nuevos }}</span>
+                  <button
+                    v-if="mes.nuevos > 0"
+                    type="button"
+                    @click="verDetalle(mes, 'nuevos')"
+                    class="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold transition-all duration-200 cursor-pointer"
+                    title="Click para ver lista de alumnos dados de alta"
+                  >
+                    <span>+{{ mes.nuevos }}</span>
+                    <svg class="w-3 h-3 opacity-60 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                  <span v-else class="text-dark-600 font-medium">0</span>
                 </td>
                 <td class="text-center">
-                  <span class="text-rose-400 font-bold" v-if="mes.bajas > 0">-{{ mes.bajas }}</span>
-                  <span class="text-dark-600" v-else>0</span>
+                  <button
+                    v-if="mes.bajas > 0"
+                    type="button"
+                    @click="verDetalle(mes, 'bajas')"
+                    class="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold transition-all duration-200 cursor-pointer"
+                    title="Click para ver lista de alumnos perdidos"
+                  >
+                    <span>-{{ mes.bajas }}</span>
+                    <svg class="w-3 h-3 opacity-60 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                  <span v-else class="text-dark-600 font-medium">0</span>
                 </td>
-                <td class="text-center font-bold text-white">{{ mes.activosFin }}</td>
+                <td class="text-center">
+                  <span
+                    class="font-black px-2 py-0.5 rounded-md text-[11px]"
+                    :class="mes.balanceNeto > 0 ? 'bg-emerald-500/10 text-emerald-400' : mes.balanceNeto < 0 ? 'bg-rose-500/10 text-rose-400' : 'text-dark-500'"
+                  >
+                    {{ mes.balanceNeto > 0 ? '+' : '' }}{{ mes.balanceNeto }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <span class="inline-block px-3 py-1 rounded-xl bg-dark-950 font-black text-white text-xs border border-dark-800 shadow-inner">
+                    {{ mes.activosFin }}
+                  </span>
+                </td>
                 <td class="text-center">
                   <span
                     class="inline-block px-2 py-0.5 rounded-md text-[10px] font-black"
@@ -261,7 +300,7 @@
                     {{ mes.churn.toFixed(1) }}%
                   </span>
                 </td>
-                <td class="text-center hidden sm:table-cell">
+                <td class="text-center hidden lg:table-cell">
                   <template v-if="idx > 0">
                     <span v-if="mes.activosFin > dataMensual[idx - 1].activosFin" class="text-emerald-400 font-black text-[10px]">▲ Crecimiento</span>
                     <span v-else-if="mes.activosFin < dataMensual[idx - 1].activosFin" class="text-rose-400 font-black text-[10px]">▼ Caída</span>
@@ -271,10 +310,102 @@
                 </td>
               </tr>
               <tr v-if="!dataMensual.length">
-                <td colspan="8" class="text-center py-6 text-dark-500">No hay datos de membresías para analizar.</td>
+                <td colspan="9" class="text-center py-6 text-dark-500">No hay datos de membresías para analizar.</td>
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <!-- Vista Móvil: Tarjetas con Fórmula Lineal (Inicio + Altas - Perdidos = Actual) -->
+        <div class="block md:hidden space-y-3">
+          <div
+            v-for="(mes, idx) in dataMensual"
+            :key="'card-' + mes.label"
+            class="p-4 rounded-2xl bg-dark-950/60 border border-dark-800/80 space-y-3"
+          >
+            <!-- Header de tarjeta -->
+            <div class="flex items-center justify-between border-b border-dark-800/60 pb-2.5">
+              <div>
+                <p class="font-black text-white uppercase text-xs tracking-wider">{{ mes.labelLargo }}</p>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-[10px] text-dark-400">Neto:</span>
+                  <span
+                    class="font-black text-[10px]"
+                    :class="mes.balanceNeto > 0 ? 'text-emerald-400' : mes.balanceNeto < 0 ? 'text-rose-400' : 'text-dark-500'"
+                  >
+                    {{ mes.balanceNeto > 0 ? '+' : '' }}{{ mes.balanceNeto }} alumnos
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="px-2 py-0.5 rounded-md text-[10px] font-black"
+                  :class="mes.retencion >= 70 ? 'bg-emerald-500/10 text-emerald-400' : mes.retencion >= 50 ? 'bg-amber-500/10 text-amber-400' : 'bg-rose-500/10 text-rose-400'"
+                >
+                  Ret: {{ mes.retencion.toFixed(0) }}%
+                </span>
+                <span
+                  class="px-2 py-0.5 rounded-md text-[10px] font-black"
+                  :class="mes.churn <= 10 ? 'bg-emerald-500/10 text-emerald-400' : mes.churn <= 25 ? 'bg-amber-500/10 text-amber-400' : 'bg-rose-500/10 text-rose-400'"
+                >
+                  Des: {{ mes.churn.toFixed(0) }}%
+                </span>
+              </div>
+            </div>
+
+            <!-- Fórmula de movimientos: Inicio + Altas - Perdidos = Actuales -->
+            <div class="grid grid-cols-4 gap-2 text-center items-center py-1">
+              <!-- Inicio -->
+              <div class="p-2 rounded-xl bg-dark-900/50 border border-dark-800/40">
+                <p class="text-[9px] uppercase tracking-wider text-dark-500 font-bold leading-none">Inicio</p>
+                <p class="text-sm font-black text-white mt-1.5 leading-none">{{ mes.activosInicio }}</p>
+              </div>
+
+              <!-- Altas -->
+              <button
+                type="button"
+                @click="verDetalle(mes, 'nuevos')"
+                :disabled="mes.nuevos === 0"
+                class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-left transition-all active:scale-95 disabled:opacity-40"
+              >
+                <div class="flex items-center justify-between">
+                  <p class="text-[9px] uppercase tracking-wider text-emerald-400/80 font-bold leading-none">Altas</p>
+                  <svg v-if="mes.nuevos > 0" class="w-2.5 h-2.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-black text-emerald-400 mt-1.5 leading-none">+{{ mes.nuevos }}</p>
+              </button>
+
+              <!-- Perdidos -->
+              <button
+                type="button"
+                @click="verDetalle(mes, 'bajas')"
+                :disabled="mes.bajas === 0"
+                class="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-left transition-all active:scale-95 disabled:opacity-40"
+              >
+                <div class="flex items-center justify-between">
+                  <p class="text-[9px] uppercase tracking-wider text-rose-400/80 font-bold leading-none">Bajas</p>
+                  <svg v-if="mes.bajas > 0" class="w-2.5 h-2.5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-black text-rose-400 mt-1.5 leading-none" v-if="mes.bajas > 0">-{{ mes.bajas }}</p>
+                <p class="text-sm font-black text-dark-500 mt-1.5 leading-none" v-else>0</p>
+              </button>
+
+              <!-- Actuales -->
+              <div class="p-2 rounded-xl bg-primary-500/10 border border-primary-500/30">
+                <p class="text-[9px] uppercase tracking-wider text-primary-400 font-bold leading-none">Actual</p>
+                <p class="text-sm font-black text-white mt-1.5 leading-none">{{ mes.activosFin }}</p>
+              </div>
+            </div>
+          </div>
+          <div v-if="!dataMensual.length" class="text-center py-6 text-dark-500 text-xs">
+            No hay datos de membresías para analizar.
+          </div>
         </div>
       </div>
 
@@ -296,6 +427,48 @@
         </div>
       </div>
     </template>
+
+    <!-- Modal de Desglose de Alumnos (Nuevos / Bajas) -->
+    <AppModal v-model="showDetailModal" :title="modalTitle" size="lg">
+      <div v-if="!modalList.length" class="text-center py-8 text-dark-400 text-sm">
+        No hay registros para mostrar en este período.
+      </div>
+      <div v-else class="space-y-3">
+        <p class="text-xs text-dark-400 mb-2">
+          Listado de alumnos identificados como <span :class="modalType === 'nuevos' ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'">{{ modalType === 'nuevos' ? 'nuevas altas' : 'alumnos dados de baja / no renovados' }}</span> en {{ modalMesLabel }}.
+        </p>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="table text-xs w-full">
+            <thead>
+              <tr>
+                <th>Alumno</th>
+                <th>DNI</th>
+                <th>Teléfono</th>
+                <th>Plan</th>
+                <th class="text-right">{{ modalType === 'nuevos' ? 'Fecha Inicio' : 'Fecha Vencimiento' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in modalList" :key="item.id + '-' + item.fecha" class="hover:bg-dark-900/40">
+                <td class="font-bold text-white">{{ item.nombre }}</td>
+                <td class="text-dark-300 font-mono">{{ item.dni }}</td>
+                <td class="text-dark-300">
+                  <a v-if="item.telefono && item.telefono !== '—'" :href="`https://wa.me/${item.telefono.replace(/[^0-9]/g, '')}`" target="_blank" class="text-emerald-400 hover:underline inline-flex items-center gap-1 font-mono">
+                    {{ item.telefono }}
+                  </a>
+                  <span v-else class="text-dark-600">—</span>
+                </td>
+                <td class="text-dark-300">{{ item.plan }}</td>
+                <td class="text-right font-mono text-dark-400">{{ formatDate(item.fecha) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <template #footer>
+        <AppButton variant="secondary" @click="showDetailModal = false">Cerrar</AppButton>
+      </template>
+    </AppModal>
   </div>
 </template>
 
@@ -306,6 +479,8 @@ import { gymsApi } from '@/api/gyms.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { useNotification } from '@/composables/useNotification';
 import AppSearchSelect from '@/components/ui/AppSearchSelect.vue';
+import AppModal from '@/components/ui/AppModal.vue';
+import AppButton from '@/components/ui/AppButton.vue';
 
 const { error: showError } = useNotification();
 const authStore = useAuthStore();
@@ -316,6 +491,30 @@ const gymId = ref(null);
 const gyms = ref([]);
 
 const gymOptions = computed(() => [{ id: null, label: 'Todos los gimnasios' }, ...gyms.value.map((g) => ({ id: g.id, label: g.nombre }))]);
+
+const showDetailModal = ref(false);
+const modalTitle = ref('');
+const modalType = ref(''); // 'nuevos' | 'bajas'
+const modalList = ref([]);
+const modalMesLabel = ref('');
+
+function verDetalle(mes, tipo) {
+  modalMesLabel.value = mes.labelLargo;
+  modalType.value = tipo;
+  if (tipo === 'nuevos') {
+    modalTitle.value = `Altas en ${mes.labelLargo} (${mes.nuevos})`;
+    modalList.value = mes.nuevosList || [];
+  } else if (tipo === 'bajas') {
+    modalTitle.value = `Alumnos Perdidos en ${mes.labelLargo} (${mes.bajas})`;
+    modalList.value = mes.bajasList || [];
+  }
+  showDetailModal.value = true;
+}
+
+function formatDate(val) {
+  if (!val) return '—';
+  return new Date(val).toLocaleDateString('es-AR');
+}
 
 watch(gymId, async () => {
   await cargarDatos();
@@ -379,6 +578,7 @@ const dataMensual = computed(() => {
 
     // 1. Nuevos: alumnos cuya primera membresía comienza en este mes
     const nuevosSet = new Set();
+    const nuevosList = [];
     memberships.forEach((m) => {
       const fi = new Date(m.fechaInicio);
       if (fi >= inicioMes && fi <= finMes) {
@@ -386,8 +586,16 @@ const dataMensual = computed(() => {
         const tieneAnterior = memberships.some((other) => {
           return other.alumnoId === m.alumnoId && new Date(other.fechaInicio) < inicioMes;
         });
-        if (!tieneAnterior) {
+        if (!tieneAnterior && !nuevosSet.has(m.alumnoId)) {
           nuevosSet.add(m.alumnoId);
+          nuevosList.push({
+            id: m.alumnoId,
+            nombre: m.alumnoNombreCompleto || `${m.alumnoNombre || ''} ${m.alumnoApellido || ''}`.trim() || 'Alumno',
+            dni: m.alumnoDni || '—',
+            telefono: m.alumnoTelefono || '—',
+            plan: m.planNombre || '—',
+            fecha: m.fechaInicio,
+          });
         }
       }
     });
@@ -410,6 +618,7 @@ const dataMensual = computed(() => {
     // 3. Bajas: alumnos que tenían membresía activa al inicio o durante el mes,
     // y su membresía venció o se canceló durante el mes, sin renovación posterior
     const bajasSet = new Set();
+    const bajasList = [];
     memberships.forEach((m) => {
       const fv = new Date(m.fechaVencimiento);
       const fi = new Date(m.fechaInicio);
@@ -425,8 +634,17 @@ const dataMensual = computed(() => {
                  new Date(other.fechaInicio) >= new Date(m.fechaInicio) && 
                  new Date(other.fechaInicio) <= new Date(finMes.getTime() + 2 * 24 * 60 * 60 * 1000); // 2 días de gracia
         });
-        if (!tieneRenovacion) {
+        if (!tieneRenovacion && !bajasSet.has(m.alumnoId)) {
           bajasSet.add(m.alumnoId);
+          bajasList.push({
+            id: m.alumnoId,
+            nombre: m.alumnoNombreCompleto || `${m.alumnoNombre || ''} ${m.alumnoApellido || ''}`.trim() || 'Alumno',
+            dni: m.alumnoDni || '—',
+            telefono: m.alumnoTelefono || '—',
+            plan: m.planNombre || '—',
+            fecha: m.fechaVencimiento,
+            motivo: m.estado === 'Cancelada' ? 'Cancelada' : 'Vencida sin renovar',
+          });
         }
       }
     });
@@ -436,6 +654,7 @@ const dataMensual = computed(() => {
     const activosInicioCount = activosInicio.size;
     const nuevos = nuevosSet.size;
     const activosFinCount = Math.max(0, activosInicioCount + nuevos - bajas);
+    const balanceNeto = nuevos - bajas;
 
     // Calcular bajas pertenecientes al grupo inicial (cohorte) para evitar sesgos con altas del mes
     const bajasInicioCount = [...bajasSet].filter((id) => activosInicio.has(id)).length;
@@ -448,7 +667,10 @@ const dataMensual = computed(() => {
       labelLargo: `${nombresMesesLargo[mesInfo.mes]} ${mesInfo.año}`,
       activosInicio: activosInicioCount,
       nuevos,
+      nuevosList,
       bajas,
+      bajasList,
+      balanceNeto,
       activosFin: activosFinCount,
       retencion: Math.max(0, Math.min(100, retencion)),
       churn: Math.max(0, Math.min(100, churn)),
