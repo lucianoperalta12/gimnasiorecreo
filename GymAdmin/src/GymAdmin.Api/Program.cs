@@ -73,7 +73,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowFrontend", policy =>
     {
         policy
-            .SetIsOriginAllowed(_ => true)
+            .WithOrigins("https://fitcenter-manager.space", "http://fitcenter-manager.space")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials()
