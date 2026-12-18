@@ -2,20 +2,22 @@
   <div class="animate-fade-in flex-1 flex flex-col h-full">
     <div
       v-if="authStore.hasRole('Terminal') || isTerminalRoute"
-      class="flex-1 flex flex-col items-center w-full pt-6 sm:pt-8 relative"
+      class="flex-1 flex flex-col items-center w-full relative transition-all duration-300"
+      :class="terminalMessage && !terminalLoading ? 'pt-6 sm:pt-8' : 'justify-center pb-12 sm:pb-16'"
       @click.once="requestAutoFullscreen"
       @pointerdown="focusTerminalInput"
     >
       <!-- Header -->
       <div class="w-full max-w-3xl text-center mb-5 sm:mb-6 px-4">
-        <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-3 rounded-2xl bg-dark-900/60 border border-dark-800/50 flex items-center justify-center">
-          <svg class="w-6 h-6 sm:w-7 sm:h-7 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z"
-            />
-          </svg>
+        <div
+          class="inline-flex items-center justify-center mb-6 sm:mb-7 rounded-2xl overflow-hidden transition-all duration-300"
+          :style="{ boxShadow: `0 12px 48px ${terminalBrandColor}33, 0 0 0 1px rgba(255,255,255,0.08)` }"
+        >
+          <img
+            :src="terminalLogoUrl"
+            :alt="authStore.selectedGym?.nombre || authStore.user?.gymNombre || 'Logo del gimnasio'"
+            class="max-h-28 sm:max-h-36 max-w-xs sm:max-w-sm w-auto h-auto block"
+          />
         </div>
 
         <h2 class="text-2xl sm:text-3xl font-black tracking-wide text-white">Ingresá tu DNI</h2>
@@ -725,6 +727,8 @@ const terminalName = computed(() => {
   if (authStore.hasRole('Terminal')) return `Terminal · ${authStore.user?.nombre || 'Terminal'}`;
   return 'Terminal 01';
 });
+const terminalLogoUrl = computed(() => authStore.selectedGym?.logoUrl || authStore.user?.gymLogoUrl || '/logo.png');
+const terminalBrandColor = computed(() => authStore.selectedGym?.colorPrincipalHex || authStore.user?.gymColorPrincipalHex || '#ff6600');
 
 const ingresosHoy = ref([]);
 const loadingIngresos = ref(false);

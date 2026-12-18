@@ -217,7 +217,6 @@
       <div class="absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-primary-500/25 to-transparent"></div>
 
       <div class="flex items-center gap-2 sm:gap-4 min-w-0">
-        <img v-if="logoUrl" :src="logoUrl" alt="Logo" class="h-8 sm:h-10 w-auto object-contain opacity-90 flex-shrink-0" />
         <div class="min-w-0">
           <p class="text-sm sm:text-lg font-black text-white uppercase tracking-widest leading-none mb-1 truncate">{{ user?.gymNombre || 'Terminal' }}</p>
           <p class="text-[9px] sm:text-[11px] text-dark-400 uppercase tracking-[0.2em] font-bold truncate">Terminal de asistencia</p>
