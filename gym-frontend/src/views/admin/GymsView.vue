@@ -122,7 +122,42 @@
       <form class="grid grid-cols-1 sm:grid-cols-2 gap-4" @submit.prevent="saveGym">
         <AppInput v-model="form.nombre" label="Nombre del gimnasio" required />
         <AppInput v-model="form.duenoNombreApellido" label="Nombre y apellido del dueño" required />
-        <AppInput v-model="form.logoUrl" label="Imagen/logo del gimnasio" placeholder="https://..." />
+        <div class="sm:col-span-2">
+          <label class="label">Imagen/logo del gimnasio</label>
+          <div class="flex items-center gap-4 p-3 rounded-xl bg-dark-900 border border-dark-800">
+            <img
+              :src="logoPreview || '/logo.png'"
+              alt="Logo del gimnasio"
+              class="w-14 h-14 rounded-lg object-contain bg-black border border-dark-700 shrink-0"
+            />
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="btn-secondary btn-sm cursor-pointer inline-flex items-center gap-1.5">
+                  <span>{{ compressingLogo ? 'Optimizando...' : (logoPreview ? 'Cambiar imagen' : 'Subir imagen') }}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                    :disabled="compressingLogo || saving"
+                    @change="onLogoSelected"
+                  />
+                </label>
+                <button
+                  v-if="logoPreview"
+                  type="button"
+                  class="btn-secondary btn-sm text-red-400 hover:text-red-300"
+                  :disabled="compressingLogo || saving"
+                  @click="clearLogo"
+                >
+                  Quitar
+                </button>
+              </div>
+              <p class="text-[11px] text-dark-500 mt-1.5">
+                {{ logoPreview ? 'Se optimizará automáticamente al guardar.' : 'Sin imagen propia: se mostrará el logo por defecto.' }}
+              </p>
+            </div>
+          </div>
+        </div>
         <div>
           <label class="label">Color principal</label>
           <div class="flex gap-3">
@@ -166,6 +201,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useIsMobile } from '@/composables/useIsMobile'
 import { useRouter } from 'vue-router'
 import { gymsApi } from '@/api/gyms.api'
+import { compressImage } from '@/utils/imageCompression'
 import { useNotification } from '@/composables/useNotification'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'
@@ -181,6 +217,10 @@ const saving = ref(false)
 const showModal = ref(false)
 const editingGym = ref(null)
 const formError = ref('')
+const logoFile = ref(null)
+const logoPreview = ref('')
+const logoRemoved = ref(false)
+const compressingLogo = ref(false)
 const form = reactive({ nombre: '', duenoNombreApellido: '', logoUrl: '', colorPrincipalHex: '#ff6600', moneda: 'ARS', veRutinas: true })
 
 async function load() {
@@ -195,13 +235,23 @@ async function load() {
   }
 }
 
+function revokePreviewIfBlob() {
+  if (logoPreview.value && logoPreview.value.startsWith('blob:')) {
+    URL.revokeObjectURL(logoPreview.value)
+  }
+}
+
 function resetForm() {
+  revokePreviewIfBlob()
   form.nombre = ''
   form.duenoNombreApellido = ''
   form.logoUrl = ''
   form.colorPrincipalHex = '#ff6600'
   form.moneda = 'ARS'
   form.veRutinas = true
+  logoFile.value = null
+  logoPreview.value = ''
+  logoRemoved.value = false
   formError.value = ''
 }
 
@@ -212,6 +262,7 @@ function openCreateModal() {
 }
 
 function openEditModal(gym) {
+  revokePreviewIfBlob()
   editingGym.value = gym
   form.nombre = gym.nombre
   form.duenoNombreApellido = gym.duenoNombreApellido
@@ -219,16 +270,59 @@ function openEditModal(gym) {
   form.colorPrincipalHex = gym.colorPrincipalHex
   form.moneda = gym.moneda || 'ARS'
   form.veRutinas = gym.veRutinas !== false
+  logoFile.value = null
+  logoPreview.value = gym.logoUrl || ''
+  logoRemoved.value = false
   formError.value = ''
   showModal.value = true
+}
+
+async function onLogoSelected(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+
+  formError.value = ''
+  compressingLogo.value = true
+  try {
+    const compressed = await compressImage(file)
+    revokePreviewIfBlob()
+    logoFile.value = compressed
+    logoPreview.value = URL.createObjectURL(compressed)
+    logoRemoved.value = false
+  } catch (err) {
+    formError.value = err.message || 'No se pudo procesar la imagen'
+  } finally {
+    compressingLogo.value = false
+  }
+}
+
+function clearLogo() {
+  revokePreviewIfBlob()
+  logoFile.value = null
+  logoPreview.value = ''
+  form.logoUrl = ''
+  logoRemoved.value = true
 }
 
 async function saveGym() {
   formError.value = ''
   saving.value = true
   try {
-    if (editingGym.value) await gymsApi.update(editingGym.value.id, { ...form })
-    else await gymsApi.create({ ...form })
+    if (editingGym.value) {
+      await gymsApi.update(editingGym.value.id, { ...form })
+      if (logoFile.value) {
+        await gymsApi.uploadLogo(editingGym.value.id, logoFile.value)
+      } else if (logoRemoved.value) {
+        await gymsApi.removeLogo(editingGym.value.id)
+      }
+    } else {
+      const { data: created } = await gymsApi.create({ ...form, logoUrl: null })
+      if (logoFile.value && created?.id) {
+        await gymsApi.uploadLogo(created.id, logoFile.value)
+      }
+    }
+    revokePreviewIfBlob()
     success('Gimnasio guardado')
     showModal.value = false
     await load()

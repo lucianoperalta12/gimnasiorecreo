@@ -24,4 +24,37 @@ public class GymsController : ControllerBase
 
     [HttpPatch("{id}/toggle-status")]
     public async Task<ActionResult<GymDto>> ToggleStatus(int id) => Ok(await _gymService.ToggleStatusAsync(id));
+
+    [HttpPost("{id}/logo")]
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    public async Task<ActionResult<GymDto>> UploadLogo(int id, IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest(new { error = "Debe seleccionar una imagen válida." });
+
+        if (file.Length > 2 * 1024 * 1024)
+            return BadRequest(new { error = "La imagen comprimida supera el límite de 2 MB." });
+
+        var allowedTypes = new[] { "image/webp", "image/jpeg", "image/png", "image/gif" };
+        if (!allowedTypes.Contains(file.ContentType.ToLowerInvariant()))
+            return BadRequest(new { error = "Formato de imagen no soportado. Use WebP, JPG, PNG o GIF." });
+
+        using var ms = new MemoryStream();
+        await file.CopyToAsync(ms);
+        return Ok(await _gymService.UpdateLogoAsync(id, ms.ToArray(), file.ContentType));
+    }
+
+    [HttpDelete("{id}/logo")]
+    public async Task<ActionResult<GymDto>> RemoveLogo(int id) => Ok(await _gymService.RemoveLogoAsync(id));
+
+    [HttpGet("{id}/logo")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetLogo(int id)
+    {
+        var logo = await _gymService.GetLogoAsync(id);
+        if (logo == null) return NotFound();
+
+        Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        return File(logo.Value.Data, logo.Value.ContentType);
+    }
 }

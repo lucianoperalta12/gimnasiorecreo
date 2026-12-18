@@ -65,6 +65,35 @@ public class GymService : IGymService
         return new GymDto(gym.Id, gym.Nombre, gym.DuenoNombreApellido, gym.LogoUrl, gym.ColorPrincipalHex, gym.Activo, gym.Moneda, gym.VeRutinas);
     }
 
+    public async Task<GymDto> UpdateLogoAsync(int id, byte[] data, string contentType)
+    {
+        var gym = await _context.Gyms.FindAsync(id) ?? throw new KeyNotFoundException("Gimnasio no encontrado.");
+        gym.LogoData = data;
+        gym.LogoContentType = contentType;
+        gym.LogoUrl = $"/api/gyms/{id}/logo?v={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+        await _context.SaveChangesAsync();
+        return new GymDto(gym.Id, gym.Nombre, gym.DuenoNombreApellido, gym.LogoUrl, gym.ColorPrincipalHex, gym.Activo, gym.Moneda, gym.VeRutinas);
+    }
+
+    public async Task<GymDto> RemoveLogoAsync(int id)
+    {
+        var gym = await _context.Gyms.FindAsync(id) ?? throw new KeyNotFoundException("Gimnasio no encontrado.");
+        gym.LogoData = null;
+        gym.LogoContentType = null;
+        gym.LogoUrl = null;
+        await _context.SaveChangesAsync();
+        return new GymDto(gym.Id, gym.Nombre, gym.DuenoNombreApellido, gym.LogoUrl, gym.ColorPrincipalHex, gym.Activo, gym.Moneda, gym.VeRutinas);
+    }
+
+    public async Task<(byte[] Data, string ContentType)?> GetLogoAsync(int id)
+    {
+        var logo = await _context.Gyms.AsNoTracking()
+            .Where(g => g.Id == id && g.LogoData != null && g.LogoContentType != null)
+            .Select(g => new { g.LogoData, g.LogoContentType })
+            .FirstOrDefaultAsync();
+        return logo == null ? null : (logo.LogoData!, logo.LogoContentType!);
+    }
+
     private static void Validate(string nombre, string dueno, string color)
     {
         if (string.IsNullOrWhiteSpace(nombre)) throw new ArgumentException("El nombre del gimnasio es obligatorio.");

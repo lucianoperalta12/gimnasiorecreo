@@ -559,8 +559,12 @@ public class MembershipService : IMembershipService
             var gymName = m.Gym?.Nombre ?? "el gimnasio";
             var gymColor = m.Gym?.ColorPrincipalHex ?? "#ff6600";
 
-            var logoHtml = !string.IsNullOrWhiteSpace(m.Gym?.LogoUrl)
-                ? $"<div style='text-align: center; margin-bottom: 20px;'><img src='{m.Gym.LogoUrl}' alt='{gymName}' style='max-height: 80px; border-radius: 8px;' /></div>"
+            var rawLogoUrl = m.Gym?.LogoUrl;
+            var emailLogoUrl = !string.IsNullOrWhiteSpace(rawLogoUrl)
+                ? (rawLogoUrl.StartsWith("/") ? $"https://fitcenter-manager.space{rawLogoUrl}" : rawLogoUrl)
+                : null;
+            var logoHtml = emailLogoUrl != null
+                ? $"<div style='text-align: center; margin-bottom: 20px;'><img src='{emailLogoUrl}' alt='{gymName}' style='max-height: 80px; border-radius: 8px;' /></div>"
                 : "";
             logoHtml = logoHtml + $"<div style='font-size: 24px; font-weight: bold; color: {gymColor}; text-align: center; margin-bottom: 20px;'>{gymName}</div>";
 
