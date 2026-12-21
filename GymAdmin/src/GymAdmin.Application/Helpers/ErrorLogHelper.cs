@@ -32,8 +32,8 @@ public static class ErrorLogHelper
 
             db.ErrorLogs.Add(new ErrorLog
             {
-                Message = exception.Message,
-                StackTrace = exception.StackTrace,
+                Message = BuildFullMessage(exception),
+                StackTrace = exception.ToString(),
                 Path = path,
                 Method = method,
                 Timestamp = DateTime.Now.AddHours(-3)
@@ -56,5 +56,18 @@ public static class ErrorLogHelper
             }
         }
         catch { /* Si falla el log en DB no hay donde persistirlo */ }
+    }
+
+    private static string BuildFullMessage(Exception exception)
+    {
+        var messages = new List<string> { exception.Message };
+        var inner = exception.InnerException;
+        while (inner != null)
+        {
+            if (!string.IsNullOrWhiteSpace(inner.Message))
+                messages.Add(inner.Message);
+            inner = inner.InnerException;
+        }
+        return string.Join(" -> ", messages);
     }
 }
